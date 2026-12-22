@@ -1,35 +1,48 @@
 ﻿namespace DeckOfCards
 {
+    public enum Suit
+    {
+        Hearts = 1,
+        Diamonds = 2,
+        Clubs = 3,
+        Spades = 4
+    }
+
+    public enum Value
+    {
+        Two = 2,
+        Three = 3,
+        Four = 4,
+        Five = 5,
+        Six = 6,
+        Seven = 7,
+        Eight = 8,
+        Nine = 9,
+        Ten = 10,
+        Jack = 11,
+        Queen = 12,
+        King = 13,
+        Ace = 1
+    }
     public class Card
     {
-        public enum Suit
+
+        // public Suit suit;
+        // public Value value;
+
+        public Value Value { get; private set; }
+        public Suit Suit { get; private set; }
+
+        public Card(Value value, Suit suits)
         {
-            Hearts = 1,
-            Diamonds = 2,
-            Clubs = 3,
-            Spades = 4
+            this.Value = value;
+            this.Suit = suits;
         }
 
-        public enum Value
+        public string Name
         {
-            Two = 2,
-            Three = 3,
-            Four = 4,
-            Five = 5,
-            Six = 6,
-            Seven = 7,
-            Eight = 8,
-            Nine = 9,
-            Ten = 10,
-            Jack = 11,
-            Queen = 12,
-            King = 13,
-            Ace = 1
+            get {return $"{Value} of {Suit}"; }
         }
-
-        public Suit suit;
-        public Value value;
-
         private static Random random = new Random();
 
         public void CardPlay()
@@ -37,22 +50,48 @@
             Array suits = Enum.GetValues(typeof(Suit));
             Array values = Enum.GetValues(typeof(Value));
 
-            suit = (Suit)suits.GetValue(random.Next(0, suits.Length));
-            value = (Value)values.GetValue(random.Next(0, values.Length));
+            Suit = (Suit)suits.GetValue(random.Next(0, suits.Length));
+            Value = (Value)values.GetValue(random.Next(0, values.Length));
         }
     }
 
-    public class CardComparerByValue : IComparer<Card>
+    public class Deck
+    {
+        private readonly Card[] cards = new Card[52];
+        private int count = 0;
+
+        public Deck()
+        {
+            int index = 0;
+            for (int suit = 1; suit <= 4; suit++)
+            {
+                for (int value = 1; value <= 13; value ++)
+                {
+                    cards[index++] = new Card((Value)value, (Suit)suit);
+                }
+            }
+        }
+
+        public void PrintCards()
+        {
+            for (int i = 0; i < cards.Length; i++)
+            {
+                Console.WriteLine(cards[i].Name);
+            }
+        }
+    }
+
+    public class CardComparerBySuit : IComparer<Card>
     {
         public int Compare(Card x, Card y)
         {
-            if(x.suit > y.suit)
+            if(x.Suit > y.Suit)
                 return 1;
-            else if (x.suit < y.suit)
+            else if (x.Suit < y.Suit)
                 return -1;
-            else if (x.value > y.value)
+            else if (x.Value > y.Value)
                 return 1;
-            else if (x.value < y.value)
+            else if (x.Value < y.Value)
                 return -1;
             else
                 return 0;
@@ -61,6 +100,19 @@
 
     public class Program
     {
+        private static readonly Random random = new Random();
+        static Card RandomCard()
+        {
+            return new Card((Value)random.Next(1, 14), (Suit)random.Next(1, 5));
+        }
+
+        static void PrintCards(List<Card> cards)
+        {
+            foreach (Card card in cards)
+            {
+                Console.WriteLine(card.Name);
+            }
+        }
         static void Main(string[] args)
         {
             List<Card> cards = new List<Card>();
@@ -70,18 +122,14 @@
             
             for (int i = 0; i < numCards; i++)
             {
-                Card card = new Card();
-                card.CardPlay();
-                cards.Add(card);
+                cards.Add(RandomCard());
             }
+            PrintCards(cards);
 
-            CardComparerByValue comparer = new CardComparerByValue();
-            cards.Sort(comparer);
-            Console.WriteLine("\nSorted cards by value: ");
-            foreach (Card card in cards)
-            {
-                Console.WriteLine($"{card.value} of {card.suit}");
-            }
+            cards.Sort(new CardComparerBySuit());
+
+            Console.WriteLine("\nSorted Cards:");
+            PrintCards(cards);
         }
     }
 }

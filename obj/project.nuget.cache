@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "SMHU3axcuiI=",
+  "dgSpecHash": "RBKHppTPph4=",
   "success": true,
-  "projectFilePath": "C:\\Users\\erikw\\Documents\\Testes\\DeckOfCards\\DeckOfCards.csproj",
+  "projectFilePath": "/home/maul/Documents/Testes/PickRandomCards/DeckOfCards.csproj",
   "expectedPackageFiles": [],
   "logs": []
 }
