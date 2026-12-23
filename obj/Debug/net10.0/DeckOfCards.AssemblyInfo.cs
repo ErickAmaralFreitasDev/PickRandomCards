@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DeckOfCards")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ab938d66388a674d673b5f685c64b96ad0c279bf")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c8875a8f55f290b4bae607f96d9301f491c26ff2")]
 [assembly: System.Reflection.AssemblyProductAttribute("DeckOfCards")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DeckOfCards")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

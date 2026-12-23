@@ -1,4 +1,9 @@
-﻿namespace DeckOfCards
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Collections;
+
+namespace DeckOfCards
 {
     public enum Suit
     {
@@ -24,11 +29,12 @@
         King = 13,
         Ace = 1
     }
-    public class Card
+    public class Card : IComparable<Card>
     {
-
-        // public Suit suit;
-        // public Value value;
+        public int CompareTo(Card other)
+        {
+            return new CardComparerBySuit().Compare(this, other);
+        }
 
         public Value Value { get; private set; }
         public Suit Suit { get; private set; }
@@ -43,6 +49,11 @@
         {
             get {return $"{Value} of {Suit}"; }
         }
+
+        public override string ToString()
+        {
+            return Name;
+        }
         private static Random random = new Random();
 
         public void CardPlay()
@@ -55,9 +66,10 @@
         }
     }
 
-    public class Deck
+    public class Deck : IEnumerable<Card>
     {
         private readonly Card[] cards = new Card[52];
+        private static readonly Random random = new Random();
         private int count = 0;
 
         public Deck()
@@ -69,8 +81,17 @@
                 {
                     cards[index++] = new Card((Value)value, (Suit)suit);
                 }
+            count = index;
             }
         }
+
+        public IEnumerator<Card> GetEnumerator()
+        {
+            for (int i = 0; i < count; i++)
+                yield return cards[i];
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
         public void PrintCards()
         {
@@ -79,6 +100,65 @@
                 Console.WriteLine(cards[i].Name);
             }
         }
+
+        public Deck Shuffle()
+        {
+            for (int i = count - 1; i > 0; i--)
+            {
+                int j = random.Next(0, i + 1);   // 0 <= j <= i
+                (cards[i], cards[j]) = (cards[j], cards[i]);   // swap
+            }
+            return this;
+        }
+
+        public void WriteCards(string filename)
+        {
+            using (var writer = new StreamWriter(filename))
+            {
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    writer.WriteLine(cards[i].Name);
+                }
+            }
+        }
+
+        // public Deck (string filename)
+        // {
+        //     using (var reader = new StreamReader(filename))
+        //     {
+        //         while (!reader.EndOfStream)
+        //         {
+        //             var nextCard = reader.ReadLine();
+        //             var cardParts = nextCard.Split(new char[] { ' ' });
+        //             var value = cardParts[0] switch
+        //             {
+        //                 "Two" => Value.Two,
+        //                 "Three" => Value.Three,
+        //                 "Four" => Value.Four,
+        //                 "Five" => Value.Five,
+        //                 "Six" => Value.Six,
+        //                 "Seven" => Value.Seven,
+        //                 "Eight" => Value.Eight,
+        //                 "Nine" => Value.Nine,
+        //                 "Ten" => Value.Ten,
+        //                 "Jack" => Value.Jack,
+        //                 "Queen" => Value.Queen,
+        //                 "King" => Value.King,
+        //                 "Ace" => Value.Ace,
+        //                 _ => throw new InvalidDataException($"Invalid card value: {cardParts[0]}")
+        //             };
+        //             var suit = cardParts[2] switch
+        //             {
+        //                 "Hearts" => Suit.Hearts,
+        //                 "Diamonds" => Suit.Diamonds,
+        //                 "Clubs" => Suit.Clubs,
+        //                 "Spades" => Suit.Spades,
+        //                 _ => throw new InvalidDataException($"Invalid card suit: {cardParts[2]}")
+        //             };
+        //             cards.Add(new Card(value, suit));
+        //         }
+        //     }
+        // }
     }
 
     public class CardComparerBySuit : IComparer<Card>
@@ -115,21 +195,24 @@
         }
         static void Main(string[] args)
         {
-            List<Card> cards = new List<Card>();
+            var deck = new Deck()
+                .Shuffle()
+                .Take(16);
 
-            Console.WriteLine("Enter the number of cards to draw: ");
-            if(!int.TryParse(Console.ReadLine(), out int numCards)) return;
-            
-            for (int i = 0; i < numCards; i++)
+            var grouped =
+                from card in deck
+                group card by card.Suit into suitGroup
+                orderby suitGroup.Key descending
+                select suitGroup;
+
+            foreach (var group in grouped)
             {
-                cards.Add(RandomCard());
+                Console.WriteLine(@$"Group: {group.Key}
+                                    Count: {group.Count()}
+                                    Minimum: {group.Min()}
+                                    Maximum: {group.Max()}");
             }
-            PrintCards(cards);
-
-            cards.Sort(new CardComparerBySuit());
-
-            Console.WriteLine("\nSorted Cards:");
-            PrintCards(cards);
         }
+
     }
 }
