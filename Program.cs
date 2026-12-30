@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Collections;
+using System.Collections.ObjectModel;
 
 namespace DeckOfCards
 {
@@ -54,111 +55,117 @@ namespace DeckOfCards
         {
             return Name;
         }
-        private static Random random = new Random();
+        // private static Random random = new Random();
 
-        public void CardPlay()
-        {
-            Array suits = Enum.GetValues(typeof(Suit));
-            Array values = Enum.GetValues(typeof(Value));
+        // public void CardPlay()
+        // {
+        //     Array suits = Enum.GetValues(typeof(Suit));
+        //     Array values = Enum.GetValues(typeof(Value));
 
-            Suit = (Suit)suits.GetValue(random.Next(0, suits.Length));
-            Value = (Value)values.GetValue(random.Next(0, values.Length));
-        }
+        //     Suit = (Suit)suits.GetValue(random.Next(0, suits.Length));
+        //     Value = (Value)values.GetValue(random.Next(0, values.Length));
+        // }
     }
 
-    public class Deck : IEnumerable<Card>
+    class Deck : ObservableCollection<Card> 
     {
-        private readonly Card[] cards = new Card[52];
-        private static readonly Random random = new Random();
-        private int count = 0;
+        private static Random random = new Random();
 
         public Deck()
         {
-            int index = 0;
-            for (int suit = 1; suit <= 4; suit++)
+            Reset();
+        }
+
+        public Deck(string filename)
+        {
+            using (var reader = new StreamReader(filename))
             {
-                for (int value = 1; value <= 13; value ++)
+                while (!reader.EndOfStream)
                 {
-                    cards[index++] = new Card((Value)value, (Suit)suit);
+                    var nextCard = reader.ReadLine();
+                    var cardParts = nextCard.Split(new char[] { ' ' });
+                    var value = cardParts[0] switch
+                    {
+                        "Ace" => Value.Ace,
+                        "Two" => Value.Two,
+                        "Three" => Value.Three,
+                        "Four" => Value.Four,
+                        "Five" => Value.Five,
+                        "Six" => Value.Six,
+                        "Seven" => Value.Seven,
+                        "Eight" => Value.Eight,
+                        "Nine" => Value.Nine,
+                        "Ten" => Value.Ten,
+                        "Jack" => Value.Jack,
+                        "Queen" => Value.Queen,
+                        "King" => Value.King,
+                        _ => throw new InvalidDataException($"Unrecognized card value: {cardParts[0]}")
+                    };
+                    var suit = cardParts[2] switch
+                    {
+                        "Spades" => Suit.Spades,
+                        "Clubs" => Suit.Clubs,
+                        "Hearts" => Suit.Hearts,
+                        "Diamonds" => Suit.Diamonds,
+                        _ => throw new InvalidDataException($"Unrecognized card suit: {cardParts[2]}"),
+                    };
+                    Add(new Card(value, suit));
                 }
-            count = index;
             }
-        }
-
-        public IEnumerator<Card> GetEnumerator()
-        {
-            for (int i = 0; i < count; i++)
-                yield return cards[i];
-        }
-
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-        public void PrintCards()
-        {
-            for (int i = 0; i < cards.Length; i++)
-            {
-                Console.WriteLine(cards[i].Name);
-            }
-        }
-
-        public Deck Shuffle()
-        {
-            for (int i = count - 1; i > 0; i--)
-            {
-                int j = random.Next(0, i + 1);   // 0 <= j <= i
-                (cards[i], cards[j]) = (cards[j], cards[i]);   // swap
-            }
-            return this;
         }
 
         public void WriteCards(string filename)
         {
             using (var writer = new StreamWriter(filename))
             {
-                for (int i = 0; i < cards.Length; i++)
+                for (int i = 0; i < Count; i++)
                 {
-                    writer.WriteLine(cards[i].Name);
+                    writer.WriteLine(this[i].Name);
                 }
             }
         }
 
-        // public Deck (string filename)
-        // {
-        //     using (var reader = new StreamReader(filename))
-        //     {
-        //         while (!reader.EndOfStream)
-        //         {
-        //             var nextCard = reader.ReadLine();
-        //             var cardParts = nextCard.Split(new char[] { ' ' });
-        //             var value = cardParts[0] switch
-        //             {
-        //                 "Two" => Value.Two,
-        //                 "Three" => Value.Three,
-        //                 "Four" => Value.Four,
-        //                 "Five" => Value.Five,
-        //                 "Six" => Value.Six,
-        //                 "Seven" => Value.Seven,
-        //                 "Eight" => Value.Eight,
-        //                 "Nine" => Value.Nine,
-        //                 "Ten" => Value.Ten,
-        //                 "Jack" => Value.Jack,
-        //                 "Queen" => Value.Queen,
-        //                 "King" => Value.King,
-        //                 "Ace" => Value.Ace,
-        //                 _ => throw new InvalidDataException($"Invalid card value: {cardParts[0]}")
-        //             };
-        //             var suit = cardParts[2] switch
-        //             {
-        //                 "Hearts" => Suit.Hearts,
-        //                 "Diamonds" => Suit.Diamonds,
-        //                 "Clubs" => Suit.Clubs,
-        //                 "Spades" => Suit.Spades,
-        //                 _ => throw new InvalidDataException($"Invalid card suit: {cardParts[2]}")
-        //             };
-        //             cards.Add(new Card(value, suit));
-        //         }
-        //     }
-        // }
+
+        public Card Deal(int index)
+        {
+            Card cardToDeal = base[index];
+            RemoveAt(index);
+            return cardToDeal;
+        }
+
+        public void Reset()
+        {
+            Clear();
+            for (int suit = 1; suit <= 4; suit++)
+                for (int value = 1; value <= 13; value++)
+                    Add(new Card((Value)value, (Suit)suit));
+        }
+
+        public Deck Shuffle()
+        {
+            List<Card> copy = new List<Card>(this);
+            Clear();
+            while (copy.Count > 0)
+            {
+                int index = random.Next(copy.Count);
+                Card card = copy[index];
+                copy.RemoveAt(index);
+                Add(card);
+            }
+
+            return this;
+        }
+
+        public void Sort()
+        {
+            List<Card> sortedCards = new List<Card>(this);
+            sortedCards.Sort(new CardComparerBySuit());
+            Clear();
+            foreach (Card card in sortedCards)
+            {
+                Add(card);
+            }
+        }
     }
 
     public class CardComparerBySuit : IComparer<Card>
@@ -195,24 +202,16 @@ namespace DeckOfCards
         }
         static void Main(string[] args)
         {
-            var deck = new Deck()
-                .Shuffle()
-                .Take(16);
+            var filename = "deckofcards.txt";
+            Deck deck = new Deck();
+            deck.Shuffle();
+            for (int i = deck.Count - 1; i > 10; i--)
+                deck.RemoveAt(i);
+            deck.WriteCards(filename);
 
-            var grouped =
-                from card in deck
-                group card by card.Suit into suitGroup
-                orderby suitGroup.Key descending
-                select suitGroup;
-
-            foreach (var group in grouped)
-            {
-                Console.WriteLine(@$"Group: {group.Key}
-                                    Count: {group.Count()}
-                                    Minimum: {group.Min()}
-                                    Maximum: {group.Max()}");
-            }
+            Deck cardsToRead = new Deck(filename);
+            foreach (var card in cardsToRead)
+                Console.WriteLine(card.Name);
         }
-
     }
 }
